@@ -61,6 +61,15 @@ print(next((v for k, v in raw.items() if k != 'type'), 'NO VALUE'))
 
 check "uptime came through" "$(value nucleo_temperature_uptime_s)" "3"
 check "the free-buffer count came through" "$(value nucleo_temperature_csp_buf_free)" "32"
+# Milliseconds since 1970 need 64 bits. The raw value is right either way; it is
+# the engineering value that Yamcs cuts when the type gives no size.
+check "the ground time keeps its 64 bits" \
+	"$(curl -sf "$YAMCS/api/processors/$INSTANCE/realtime/parameters/kfsw/gs_time_ms" |
+		python3 -c "
+import sys, json
+eng = json.load(sys.stdin).get('engValue') or {}
+print(any(int(v) > 1 << 32 for k, v in eng.items() if k != 'type'))
+")" "True"
 check "the report id decoded" "$(value hk_report)" "0"
 check "the sequence decoded" "$(value hk_sequence)" "0"
 check "the absent reading is the reserved value" \
